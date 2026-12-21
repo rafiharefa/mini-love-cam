@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniLoveCam Control Panel</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0c10;
+      --surface: #15171e;
+      --surface-elevated: #1c1f28;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-active: rgba(255, 79, 135, 0.65);
+      --text: #f5f5f7;
+      --muted: #9898a6;
+      --accent: #ff4f87;
+      --accent-soft: rgba(255, 79, 135, 0.16);
+      --ok: #30d158;
+      --warn: #ffd60a;
+      --danger: #ff453a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 20px 56px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 740px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.danger { background: var(--danger); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .label {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .state-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .state-badge.holding {
+      color: var(--warn);
+      border-color: rgba(255, 214, 10, 0.35);
+    }
+
+    .state-badge.playing {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: rgba(255, 79, 135, 0.45);
+    }
+
+    .state-badge.cooldown {
+      color: var(--muted);
+    }
+
+    .meter-group {
+      display: grid;
+      gap: 12px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff6b9d, #ff377f);
+      transition: width 80ms linear;
+    }
+
+    .bar-fill.hold {
+      background: linear-gradient(90deg, #ffd60a, #30d158);
+    }
+
+    .slot-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .slot-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .slot-chip.active {
+      border-color: var(--border-active);
+      background: var(--accent-soft);
+    }
+
+    .slot-chip .slot-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .theme-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .theme-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .theme-chip.active {
+      border-color: var(--border-active);
+      background: var(--accent-soft);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--border-active);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 84px;
+      line-height: 1.4;
+    }
+
+    .color-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="color"] {
+      width: 44px;
+      height: 36px;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      cursor: pointer;
+    }
+
+    .hex-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 120ms ease, background 120ms ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #252936;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #ff3877;
+    }
+
+    button.danger {
+      color: var(--danger);
+    }
+
+    input[type="range"] {
+      width: 180px;
+      accent-color: var(--accent);
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #2c303d;
+      border-radius: 999px;
+      transition: background 150ms ease;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 150ms ease;
+    }
+
+    .toggle input:checked + .slider {
+      background: var(--ok);
+    }
+
+    .toggle input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .url-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .url-box code {
+      flex: 1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: var(--text);
+      overflow-x: auto;
+    }
+
+    .feedback {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>MiniLoveCam</h1>
+        <p class="subtitle">Multi-gesture custom reaction studio</p>
+      </div>
+      <div class="pills">
+        <span class="pill"><span id="cam-dot" class="dot"></span><span id="cam-label">Camera: starting</span></span>
+        <span class="pill"><span id="ws-dot" class="dot"></span><span id="ws-label">WS: connecting</span></span>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-row">
+        <div>
+          <div class="label">Live Detection</div>
+          <div id="cooldown-hint" class="hint">Hold any enabled gesture steady for 0.8s to trigger</div>
+        </div>
+        <span id="state-badge" class="state-badge">idle</span>
+      </div>
+
+      <div class="meter-group">
+        <div>
+          <div class="meter-head">
+            <span>Pose Confidence</span>
+            <span id="conf-pct">0%</span>
+          </div>
+          <div class="bar-track"><div id="conf-bar" class="bar-fill"></div></div>
+        </div>
+        <div>
+          <div class="meter-head">
+            <span>0.8s Hold Progress</span>
+            <span id="hold-pct">0%</span>
+          </div>
+          <div class="bar-track"><div id="hold-bar" class="bar-fill hold"></div></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card-row">
+          <div>
+            <div class="label">Sensitivity</div>
+            <div class="hint">Threshold (<span id="sens-val">0.65</span>)</div>
+          </div>
+          <input id="sens-slider" type="range" min="0.20" max="0.95" step="0.05" value="0.65" />
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div class="label">Mirror Text</div>
+            <div class="hint">Flip overlay horizontally</div>
+          </div>
+          <label class="toggle">
+            <input id="mirror-toggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-row">
+        <div>
+          <div class="label">Reaction Slots</div>
+          <div class="hint">Select a slot to edit or add a new gesture mapping</div>
+        </div>
+        <button id="add-slot-btn" type="button">+ Add Slot</button>
+      </div>
+      <div id="slot-strip" class="slot-strip"></div>
+    </section>
+
+    <section id="editor-card" class="card">
+      <div class="card-row">
+        <div class="field" style="flex: 1; min-width: 190px;">
+          <label class="label" for="slot-name">Slot Name</label>
+          <input id="slot-name" type="text" maxlength="60" />
+        </div>
+        <div class="actions" style="padding-top: 22px;">
+          <label class="toggle" title="Enable slot">
+            <input id="slot-enabled" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+          <button id="slot-trigger-btn" class="primary" type="button">Test Trigger</button>
+          <button id="slot-delete-btn" class="danger" type="button">Delete</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label class="label" for="slot-gesture">Gesture Preset</label>
+          <select id="slot-gesture">
+            <option value="korean_finger_heart">Korean Finger Heart</option>
+            <option value="peace_sign">Peace Sign (V)</option>
+            <option value="thumbs_up">Thumbs Up</option>
+            <option value="custom">Custom Pose Only</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="label">Personal Pose Calibration</span>
+          <div class="actions">
+            <button id="calibrate-btn" type="button">Calibrate Pose</button>
+            <button id="reset-cal-btn" type="button" disabled>Clear Pose</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="slot-text">Overlay Text (Enter = new line)</label>
+        <textarea id="slot-text" maxlength="240" placeholder="Enter your overlay message..."></textarea>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label class="label" for="slot-font">Font Preset (Local)</label>
+          <select id="slot-font">
+            <option value="macintosh_skeletal">Macintosh Skeletal (Apple "hello")</option>
+            <option value="snell_roundhand">Snell Roundhand</option>
+            <option value="apple_chancery">Apple Chancery</option>
+            <option value="sf_pro_bold">SF Pro Display Bold</option>
+            <option value="brush_script">Brush Script</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="slot-particles">Particle Effect</label>
+          <select id="slot-particles">
+            <option value="huge_love_hearts">Huge Love Hearts</option>
+            <option value="pastel_confetti">Pastel Confetti</option>
+            <option value="sparkles_only">Sparkles Only</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">Color & Theme Preset</span>
+        <div id="theme-chips" class="theme-chips"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card-row">
+          <div>
+            <div class="label">Custom Color Picker</div>
+            <div class="hint">Switches theme to Custom Color</div>
+          </div>
+          <div class="color-picker-row">
+            <input id="slot-color" type="color" value="#FFFFFF" />
+            <span id="slot-color-hex" class="hex-code">#FFFFFF</span>
+          </div>
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div class="label">Sync Particles to Color</div>
+            <div class="hint">Match hearts/confetti to theme</div>
+          </div>
+          <label class="toggle">
+            <input id="slot-sync-particles" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div id="action-feedback" class="feedback"></div>
+    </section>
+
+    <section class="card">
+      <div class="label">OBS Browser Source URL</div>
+      <div class="url-box">
+        <code id="overlay-url">http://127.0.0.1:8765/overlay</code>
+        <button id="copy-url-btn" type="button">Copy URL</button>
+      </div>
+      <div class="hint">Changes hot-sync over WebSocket immediately — no OBS refresh required after saving.</div>
+    </section>
+  </main>
+
+  <script>
+    const GESTURE_LABELS = {
+      korean_finger_heart: "Finger Heart",
+      peace_sign: "Peace",
+      thumbs_up: "Thumbs Up",
+      custom: "Custom",
+    };
+
+    const THEME_PRESETS = [
+      { id: "pure_white_2d", label: "Pure White 2D", swatch: "#FFFFFF" },
+      { id: "pastel_rainbow_3d", label: "Pastel Rainbow 3D", swatch: "linear-gradient(135deg, #9CC6F8, #6EE0A8, #F08AB8)" },
+      { id: "neon_rose", label: "Neon Rose", swatch: "#FF4D8D" },
+      { id: "warm_gold", label: "Warm Gold", swatch: "#F7D06B" },
+      { id: "custom_color", label: "Custom Color", swatch: "conic-gradient(#FF2D55, #EFE482, #6EE0A8, #9E7CF5, #FF2D55)" },
+    ];
+
+    const camDot = document.getElementById("cam-dot");
+    const camLabel = document.getElementById("cam-label");
+    const wsDot = document.getElementById("ws-dot");
+    const wsLabel = document.getElementById("ws-label");
+    const stateBadge = document.getElementById("state-badge");
+    const cooldownHint = document.getElementById("cooldown-hint");
+    const confPct = document.getElementById("conf-pct");
+    const confBar = document.getElementById("conf-bar");
+    const holdPct = document.getElementById("hold-pct");
+    const holdBar = document.getElementById("hold-bar");
+    const sensSlider = document.getElementById("sens-slider");
+    const sensVal = document.getElementById("sens-val");
+    const mirrorToggle = document.getElementById("mirror-toggle");
+
+    const slotStrip = document.getElementById("slot-strip");
+    const addSlotBtn = document.getElementById("add-slot-btn");
+    const slotNameInput = document.getElementById("slot-name");
+    const slotEnabledToggle = document.getElementById("slot-enabled");
+    const slotTriggerBtn = document.getElementById("slot-trigger-btn");
+    const slotDeleteBtn = document.getElementById("slot-delete-btn");
+    const slotGestureSelect = document.getElementById("slot-gesture");
+    const calibrateBtn = document.getElementById("calibrate-btn");
+    const resetCalBtn = document.getElementById("reset-cal-btn");
+    const slotTextInput = document.getElementById("slot-text");
+    const slotFontSelect = document.getElementById("slot-font");
+    const slotParticlesSelect = document.getElementById("slot-particles");
+    const themeChipsEl = document.getElementById("theme-chips");
+    const slotColorInput = document.getElementById("slot-color");
+    const slotColorHex = document.getElementById("slot-color-hex");
+    const slotSyncParticlesToggle = document.getElementById("slot-sync-particles");
+    const actionFeedback = document.getElementById("action-feedback");
+    const overlayUrl = document.getElementById("overlay-url");
+    const copyUrlBtn = document.getElementById("copy-url-btn");
+
+    const origin = window.location.origin || "http://127.0.0.1:8765";
+    overlayUrl.textContent = `${origin}/overlay`;
+
+    let latestState = null;
+    let selectedSlotId = null;
+    let settingsDragging = false;
+    let textDebounceTimer = null;
+
+    function getSelectedSlot() {
+      if (!latestState || !Array.isArray(latestState.slots) || latestState.slots.length === 0) {
+        return null;
+      }
+      return latestState.slots.find((s) => s.id === selectedSlotId) || latestState.slots[0];
+    }
+
+    function isEditingTextOrColor() {
+      const active = document.activeElement;
+      return active === slotNameInput || active === slotTextInput || active === slotColorInput;
+    }
+
+    function renderSlotStrip(slots) {
+      while (slotStrip.firstChild) slotStrip.removeChild(slotStrip.firstChild);
+      for (const slot of slots) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "slot-chip" + (slot.id === selectedSlotId ? " active" : "");
+
+        const dot = document.createElement("span");
+        dot.className = "dot " + (slot.enabled ? "ok" : "");
+        btn.appendChild(dot);
+
+        const title = document.createElement("span");
+        title.textContent = slot.name;
+        btn.appendChild(title);
+
+        const sub = document.createElement("span");
+        sub.className = "slot-sub";
+        sub.textContent = GESTURE_LABELS[slot.gesture] || slot.gesture;
+        btn.appendChild(sub);
+
+        btn.addEventListener("click", () => {
+          selectedSlotId = slot.id;
+          renderSlotStrip(latestState.slots);
+          populateEditor(slot, true);
+        });
+        slotStrip.appendChild(btn);
+      }
+    }
+
+    function renderThemeChips(activeTheme) {
+      while (themeChipsEl.firstChild) themeChipsEl.removeChild(themeChipsEl.firstChild);
+      for (const preset of THEME_PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "theme-chip" + (activeTheme === preset.id ? " active" : "");
+
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = preset.swatch;
+        btn.appendChild(swatch);
+
+        const label = document.createElement("span");
+        label.textContent = preset.label;
+        btn.appendChild(label);
+
+        btn.addEventListener("click", async () => {
+          const slot = getSelectedSlot();
+          if (!slot) return;
+          renderThemeChips(preset.id);
+          await updateSlot(slot.id, { theme: preset.id });
+        });
+        themeChipsEl.appendChild(btn);
+      }
+    }
+
+    function populateEditor(slot, forceInputs) {
+      if (!slot) return;
+      if (forceInputs || !isEditingTextOrColor()) {
+        slotNameInput.value = slot.name || "";
+        slotTextInput.value = slot.text || "";
+        const hex = (slot.color || "#FFFFFF").toUpperCase();
+        slotColorInput.value = hex;
+        slotColorHex.textContent = hex;
+      }
+      slotEnabledToggle.checked = Boolean(slot.enabled);
+      slotGestureSelect.value = slot.gesture || "korean_finger_heart";
+      slotFontSelect.value = slot.font || "macintosh_skeletal";
+      slotParticlesSelect.value = slot.particles || "huge_love_hearts";
+      slotSyncParticlesToggle.checked = Boolean(slot.sync_particles_to_color);
+      slotDeleteBtn.disabled = !latestState || latestState.slots.length <= 1;
+      resetCalBtn.disabled = !slot.has_calibration;
+      renderThemeChips(slot.theme || "pure_white_2d");
+    }
+
+    function applyState(data, forceEditorSync = false) {
+      latestState = data;
+      const slots = Array.isArray(data.slots) ? data.slots : [];
+      if (!selectedSlotId || !slots.some((s) => s.id === selectedSlotId)) {
+        selectedSlotId = slots.length > 0 ? slots[0].id : null;
+      }
+
+      const camStatus = data.camera_status || "starting";
+      camLabel.textContent = `Camera: ${camStatus}`;
+      camDot.className = "dot " + (camStatus === "active" ? "ok" : camStatus === "starting" ? "warn" : "danger");
+
+      const state = data.state || "idle";
+      stateBadge.textContent = state;
+      stateBadge.className = `state-badge ${state}`;
+
+      const conf = Math.round((data.confidence || 0) * 100);
+      const hold = Math.round((data.hold_progress || 0) * 100);
+      confPct.textContent = `${conf}%`;
+      confBar.style.width = `${conf}%`;
+      holdPct.textContent = `${hold}%`;
+      holdBar.style.width = `${hold}%`;
+
+      const matched = data.active_slot_id ? slots.find((s) => s.id === data.active_slot_id) : null;
+      if (state === "playing" || state === "cooldown") {
+        const who = matched ? ` (${matched.name})` : "";
+        cooldownHint.textContent = `Re-arms in ${(data.cooldown_remaining || 0).toFixed(1)}s${who}`;
+      } else if (matched) {
+        cooldownHint.textContent = `Holding ${matched.name}...`;
+      } else {
+        cooldownHint.textContent = "Hold any enabled gesture steady for 0.8s to trigger";
+      }
+
+      if (data.calibrating) {
+        const pct = Math.round((data.calibration_progress || 0) * 100);
+        calibrateBtn.disabled = true;
+        calibrateBtn.textContent = `Calibrating (${pct}%)...`;
+        actionFeedback.textContent = "Hold your hand pose steady in frame...";
+      } else {
+        calibrateBtn.disabled = camStatus !== "active";
+        calibrateBtn.textContent = "Calibrate Pose";
+      }
+
+      if (data.settings && !settingsDragging) {
+        sensSlider.value = Number(data.settings.sensitivity).toFixed(2);
+        sensVal.textContent = Number(data.settings.sensitivity).toFixed(2);
+        mirrorToggle.checked = Boolean(data.settings.mirror_text);
+      }
+
+      renderSlotStrip(slots);
+      populateEditor(getSelectedSlot(), forceEditorSync);
+    }
+
+    async function saveGlobalSettings(patch) {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        applyState(await res.json());
+      }
+    }
+
+    async function updateSlot(slotId, patch, quiet = false) {
+      const res = await fetch(`/api/slots/${encodeURIComponent(slotId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        applyState(data, false);
+        if (!quiet) actionFeedback.textContent = "Saved changes.";
+      }
+    }
+
+    addSlotBtn.addEventListener("click", async () => {
+      const count = latestState ? latestState.slots.length + 1 : 2;
+      const res = await fetch("/api/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: `Reaction ${count}`,
+          enabled: true,
+          gesture: "peace_sign",
+          text: "Hello!\nHappy Vibes",
+          theme: "pastel_rainbow_3d",
+          color: "#FF4D8D",
+          sync_particles_to_color: false,
+          font: "macintosh_skeletal",
+          particles: "huge_love_hearts",
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.created_slot_id) selectedSlotId = data.created_slot_id;
+        applyState(data, true);
+        actionFeedback.textContent = "Added new reaction slot.";
+      }
+    });
+
+    slotDeleteBtn.addEventListener("click", async () => {
+      const slot = getSelectedSlot();
+      if (!slot) return;
+      const res = await fetch(`/api/slots/${encodeURIComponent(slot.id)}`, { method: "DELETE" });
+      if (res.ok) {
+        selectedSlotId = null;
+        applyState(await res.json(), true);
+        actionFeedback.textContent = `Deleted "${slot.name}".`;
+      }
+    });
+
+    slotTriggerBtn.addEventListener("click", async () => {
+      const slot = getSelectedSlot();
+      if (!slot) return;
+      actionFeedback.textContent = `Triggered "${slot.name}" on overlay.`;
+      await fetch(`/api/slots/${encodeURIComponent(slot.id)}/trigger`, { method: "POST" });
+    });
+
+    calibrateBtn.addEventListener("click", async () => {
+      const slot = getSelectedSlot();
+      if (!slot) return;
+      const res = await fetch(`/api/slots/${encodeURIComponent(slot.id)}/calibrate`, { method: "POST" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        actionFeedback.textContent = body.detail || "Unable to start calibration.";
+        return;
+      }
+      actionFeedback.textContent = `Hold pose for "${slot.name}" in frame...`;
+    });
+
+    resetCalBtn.addEventListener("click", async () => {
+      const slot = getSelectedSlot();
+      if (!slot) return;
+      const res = await fetch(`/api/slots/${encodeURIComponent(slot.id)}/calibrate`, { method: "DELETE" });
+      if (res.ok) {
+        applyState(await res.json(), false);
+        actionFeedback.textContent = `Cleared calibration for "${slot.name}".`;
+      }
+    });
+
+    function scheduleTextSave() {
+      clearTimeout(textDebounceTimer);
+      textDebounceTimer = setTimeout(async () => {
+        const slot = getSelectedSlot();
+        if (!slot) return;
+        const name = slotNameInput.value.trim() || slot.name;
+        const text = slotTextInput.value.trim().length > 0 ? slotTextInput.value : slot.text;
+        await updateSlot(slot.id, { name, text });
+      }, 280);
+    }
+
+    slotNameInput.addEventListener("input", scheduleTextSave);
+    slotTextInput.addEventListener("input", scheduleTextSave);
+    slotEnabledToggle.addEventListener("change", () => {
+      const slot = getSelectedSlot();
+      if (slot) updateSlot(slot.id, { enabled: slotEnabledToggle.checked });
+    });
+    slotGestureSelect.addEventListener("change", () => {
+      const slot = getSelectedSlot();
+      if (slot) updateSlot(slot.id, { gesture: slotGestureSelect.value });
+    });
+    slotFontSelect.addEventListener("change", () => {
+      const slot = getSelectedSlot();
+      if (slot) updateSlot(slot.id, { font: slotFontSelect.value });
+    });
+    slotParticlesSelect.addEventListener("change", () => {
+      const slot = getSelectedSlot();
+      if (slot) updateSlot(slot.id, { particles: slotParticlesSelect.value });
+    });
+    slotSyncParticlesToggle.addEventListener("change", () => {
+      const slot = getSelectedSlot();
+      if (slot) updateSlot(slot.id, { sync_particles_to_color: slotSyncParticlesToggle.checked });
+    });
+    slotColorInput.addEventListener("input", () => {
+      const hex = slotColorInput.value.toUpperCase();
+      slotColorHex.textContent = hex;
+      renderThemeChips("custom_color");
+      clearTimeout(textDebounceTimer);
+      textDebounceTimer = setTimeout(() => {
+        const slot = getSelectedSlot();
+        if (slot) updateSlot(slot.id, { theme: "custom_color", color: hex }, true);
+      }, 150);
+    });
+    slotColorInput.addEventListener("change", () => {
+      const slot = getSelectedSlot();
+      if (slot) updateSlot(slot.id, { theme: "custom_color", color: slotColorInput.value.toUpperCase() });
+    });
+
+    sensSlider.addEventListener("pointerdown", () => { settingsDragging = true; });
+    sensSlider.addEventListener("pointerup", () => { settingsDragging = false; });
+    sensSlider.addEventListener("input", () => {
+      sensVal.textContent = Number(sensSlider.value).toFixed(2);
+    });
+    sensSlider.addEventListener("change", async () => {
+      settingsDragging = false;
+      await saveGlobalSettings({ sensitivity: Number(sensSlider.value) });
+    });
+    mirrorToggle.addEventListener("change", async () => {
+      await saveGlobalSettings({ mirror_text: mirrorToggle.checked });
+    });
+
+    copyUrlBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(overlayUrl.textContent);
+      copyUrlBtn.textContent = "Copied";
+      setTimeout(() => { copyUrlBtn.textContent = "Copy URL"; }, 1200);
+    });
+
+    function connectControlWs() {
+      const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+      const host = window.location.host || "127.0.0.1:8765";
+      const ws = new WebSocket(`${protocol}://${host}/ws/control`);
+
+      ws.onopen = () => {
+        wsDot.className = "dot ok";
+        wsLabel.textContent = "WS: live";
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === "telemetry") {
+            applyState(msg, false);
+          }
+        } catch (_err) {
+          // Ignore malformed telemetry packets.
+        }
+      };
+
+      ws.onclose = () => {
+        wsDot.className = "dot danger";
+        wsLabel.textContent = "WS: reconnecting";
+        setTimeout(connectControlWs, 1500);
+      };
+    }
+
+    fetch("/api/state")
+      .then((res) => res.json())
+      .then((data) => applyState(data, true))
+      .catch(() => {});
+
+    connectControlWs();
+  </script>
+</body>
+</html>
