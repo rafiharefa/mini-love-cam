@@ -6,6 +6,23 @@ Holding a Korean finger heart for `0.8s` triggers a progressive Apple `"hello"`-
 
 ## Quick Start
 
+### 1-Click macOS App (`MiniLoveCam.app`)
+
+Launch **MiniLoveCam** from Spotlight, `/Applications/MiniLoveCam.app`, or your Dock:
+
+- Automatically starts `mini-love-cam` in the background (`~/Library/Logs/MiniLoveCam.log`).
+- Launches **OBS Studio** in the background with `--startvirtualcam`.
+- Opens `http://127.0.0.1:8765/control` and adds a Menu Bar icon (`Open Studio`, `Test Trigger`, `Open OBS Studio`, `Restart Detector Server`, `Quit MiniLoveCam`).
+- Quitting `MiniLoveCam.app` (`Cmd + Q`) cleanly terminates the background server.
+
+To rebuild `/Applications/MiniLoveCam.app` locally after updates:
+
+```bash
+./scripts/build_app.sh
+```
+
+### Terminal Start
+
 ```bash
 uv run mini-love-cam
 ```
